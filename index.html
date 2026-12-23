@@ -237,33 +237,71 @@
     .insight-list span { color: var(--muted); }
     .insight-list strong { color: var(--ink); text-align: right; }
 
+    /* Web-only Top 10 / Bottom 10 HQ section */
+    .hq-ranks {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .rank-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .rank-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .rank-pill.top { background: #dcfce7; color: #166534; }
+    .rank-pill.bot { background: #fee2e2; color: #991b1b; }
+    .rank-table-wrap { overflow-x: auto; }
+    .rank-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .rank-table th, .rank-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .rank-table th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      text-align: left;
+    }
+    .rank-table th.num, .rank-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .rank-table td.hq-name { font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
     .panel {
       display: none; background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
     }
     .table-wrap { overflow: auto; max-height: 70vh; }
-    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 0.84rem; }
-    th, td { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid #f1f5f9; text-align: right; white-space: nowrap; }
+    table#outTable { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 0.84rem; }
+    table#outTable th, table#outTable td { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid #f1f5f9; text-align: right; white-space: nowrap; }
 
-    thead th {
+    table#outTable thead th {
       position: sticky; top: 0; background: #0f172a; color: #f8fafc;
       font-weight: 700; font-size: 0.78rem; z-index: 20; text-align: center;
     }
-    thead tr.sub-hdr th { top: 37px; background: #1e293b; font-size: 0.72rem; z-index: 19; }
+    table#outTable thead tr.sub-hdr th { top: 37px; background: #1e293b; font-size: 0.72rem; z-index: 19; }
 
-    th.sticky, td.sticky {
+    table#outTable th.sticky, table#outTable td.sticky {
       position: sticky; left: 0; text-align: left; min-width: 245px; max-width: 310px;
       overflow: hidden; text-overflow: ellipsis; border-right: 2px solid #cbd5e1;
     }
-    thead th.sticky { z-index: 30; background: #020617; }
-    tbody td.sticky { background: #fff; font-weight: 600; z-index: 10; }
+    table#outTable thead th.sticky { z-index: 30; background: #020617; }
+    table#outTable tbody td.sticky { background: #fff; font-weight: 600; z-index: 10; }
 
-    th.q-hdr, thead tr.sub-hdr th.q-hdr { background: #b45309 !important; color: #fff !important; }
-    td.q-cell { background: var(--amber-soft); color: var(--amber); font-weight: 700; border-left: 1px solid var(--amber-line); border-right: 1px solid var(--amber-line); }
+    table#outTable th.q-hdr, table#outTable thead tr.sub-hdr th.q-hdr { background: #b45309 !important; color: #fff !important; }
+    table#outTable td.q-cell { background: var(--amber-soft); color: var(--amber); font-weight: 700; border-left: 1px solid var(--amber-line); border-right: 1px solid var(--amber-line); }
 
-    tr.combined td { background: var(--indigo-soft) !important; color: #1e1b4b !important; font-weight: 800; border-top: 2px solid #a5b4fc; border-bottom: 2px solid #a5b4fc; }
-    tr.combined td.q-cell { background: #fde68a !important; color: #78350f !important; }
-    tbody tr:not(.combined):hover td { background: #f8fafc; }
+    table#outTable tr.combined td { background: var(--indigo-soft) !important; color: #1e1b4b !important; font-weight: 800; border-top: 2px solid #a5b4fc; border-bottom: 2px solid #a5b4fc; }
+    table#outTable tr.combined td.q-cell { background: #fde68a !important; color: #78350f !important; }
+    table#outTable tbody tr:not(.combined):hover td { background: #f8fafc; }
 
     .footer-bar {
       padding: 12px 18px; background: var(--surface-2); border-top: 1px solid var(--line);
@@ -287,8 +325,8 @@
       </div>
       <div class="hero-actions">
         <span class="pill" id="statusBadge">Mode: HQ-Wise</span>
-        <span class="pill" id="buildBadge">Build v2.1</span>
-        <button class="btn-ghost" id="resetBtn">Reset</button>
+        <span class="pill" id="buildBadge">Build v2.2</span>
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
       </div>
     </section>
 
@@ -403,6 +441,34 @@
       </div>
     </section>
 
+    <!-- Web-only HQ Rankings (not included in .xlsx export) -->
+    <section class="hq-ranks" id="hqRanks">
+      <div class="card">
+        <div class="rank-head">
+          <h3 style="margin:0;">Top 10 HQs (Web Only)</h3>
+          <span class="rank-pill top" id="topHqMetricLabel">Amount (₹)</span>
+        </div>
+        <div class="rank-table-wrap">
+          <table class="rank-table">
+            <thead id="topHqHead"></thead>
+            <tbody id="topHqBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="rank-head">
+          <h3 style="margin:0;">Bottom 10 HQs (Web Only)</h3>
+          <span class="rank-pill bot" id="botHqMetricLabel">Amount (₹)</span>
+        </div>
+        <div class="rank-table-wrap">
+          <table class="rank-table">
+            <thead id="botHqHead"></thead>
+            <tbody id="botHqBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="panel">
       <div class="table-wrap">
         <table id="outTable">
@@ -506,7 +572,7 @@
       document.getElementById("statusBadge").textContent = mode === "BRAND" ? "Mode: Brand-Wise" : "Mode: HQ-Wise";
       document.getElementById("kpiModeNote").textContent = mode === "BRAND" ? "Brand-Wise upload" : "HQ-Wise upload";
 
-      ["toolbar", "kpis", "overview", "panel"].forEach((id) => {
+      ["toolbar", "kpis", "overview", "hqRanks", "panel"].forEach((id) => {
         document.getElementById(id).style.display = "none";
       });
 
@@ -529,9 +595,7 @@
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
-            if (typeof XLSX === "undefined") {
-              throw new Error("SheetJS failed to load. Check internet access or reload.");
-            }
+            if (typeof XLSX === "undefined") throw new Error("SheetJS failed to load. Check internet access or reload.");
             const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
             sheetSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
             sheetSel.style.display = wb.SheetNames.length > 1 ? "inline-block" : "none";
@@ -696,6 +760,7 @@
       if (state.hqs.includes(prevHq)) hqSel.value = prevHq;
 
       ["toolbar", "kpis", "overview"].forEach(id => document.getElementById(id).style.display = id === "toolbar" ? "flex" : "grid");
+      document.getElementById("hqRanks").style.display = state.mode === "HQ" ? "grid" : "none";
       document.getElementById("panel").style.display = "block";
     }
 
@@ -736,7 +801,9 @@
       if (!skuMap) return;
 
       const items = [...skuMap.values()].sort((a, b) => a.label.localeCompare(b.label));
-      const rows = items.map(item => {
+      const filteredItems = items.filter(item => !qSearch || item.label.toLowerCase().includes(qSearch));
+
+      const rows = filteredItems.map(item => {
         const vals = {};
         let totalAmt = 0, totalQty = 0;
         months.forEach(m => {
@@ -752,7 +819,7 @@
           totalQty += qty; totalAmt += amt;
         });
         return { label: item.label, vals, totalQty, totalAmt };
-      }).filter(r => !qSearch || r.label.toLowerCase().includes(qSearch));
+      });
 
       const combined = {};
       months.forEach(m => {
@@ -807,6 +874,63 @@
       document.getElementById("periodSummary").textContent = months.length ? `Range: ${months[0].label} → ${months[months.length - 1].label}` : "No data";
 
       renderOverview(brand, cols, combined, rows, metric);
+      renderHqRanks(filteredItems, months, hq, metric);
+    }
+
+    function renderHqRanks(filteredItems, months, hqFilter, metric) {
+      const ranksSection = document.getElementById("hqRanks");
+      if (state.mode !== "HQ") {
+        ranksSection.style.display = "none";
+        return;
+      }
+      ranksSection.style.display = "grid";
+
+      const hqTotals = new Map();
+      const targetHqs = hqFilter === "ALL" ? state.hqs : [hqFilter];
+      targetHqs.forEach(h => hqTotals.set(h, { hq: h, qty: 0, amt: 0 }));
+
+      filteredItems.forEach(item => {
+        item.hqMap.forEach((mObj, hName) => {
+          if (hqFilter !== "ALL" && hName !== hqFilter) return;
+          if (!hqTotals.has(hName)) hqTotals.set(hName, { hq: hName, qty: 0, amt: 0 });
+          const acc = hqTotals.get(hName);
+          months.forEach(m => {
+            const cell = mObj[m.key];
+            if (cell) { acc.qty += cell.qty; acc.amt += cell.amt; }
+          });
+        });
+      });
+
+      const sortKey = metric === "QTY" ? "qty" : "amt";
+      const allSorted = [...hqTotals.values()].sort((a, b) => b[sortKey] - a[sortKey]);
+      const top10 = allSorted.slice(0, 10);
+      const bottom10 = [...allSorted].sort((a, b) => a[sortKey] - b[sortKey]).slice(0, 10);
+
+      const mLabel = metric === "QTY" ? "Quantity (Units)" : metric === "BOTH" ? "Both (Qty & ₹)" : "Amount (₹)";
+      document.getElementById("topHqMetricLabel").textContent = mLabel;
+      document.getElementById("botHqMetricLabel").textContent = mLabel;
+
+      const headHtml = metric === "BOTH"
+        ? `<tr><th>#</th><th>HQ Name</th><th class="num">Qty</th><th class="num">Amt (₹)</th></tr>`
+        : `<tr><th>#</th><th>HQ Name</th><th class="num">${metric === "QTY" ? "Qty" : "Amt (₹)"}</th></tr>`;
+
+      const fillTable = (headId, bodyId, list) => {
+        document.getElementById(headId).innerHTML = headHtml;
+        if (!list.length) {
+          document.getElementById(bodyId).innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No HQ data</td></tr>`;
+          return;
+        }
+        document.getElementById(bodyId).innerHTML = list.map((row, idx) => {
+          if (metric === "BOTH") {
+            return `<tr><td>${idx + 1}</td><td class="hq-name" title="${row.hq}">${row.hq}</td><td class="num">${fmt(row.qty, false)}</td><td class="num">${fmt(row.amt, true)}</td></tr>`;
+          }
+          const val = metric === "QTY" ? fmt(row.qty, false) : fmt(row.amt, true);
+          return `<tr><td>${idx + 1}</td><td class="hq-name" title="${row.hq}">${row.hq}</td><td class="num">${val}</td></tr>`;
+        }).join("");
+      };
+
+      fillTable("topHqHead", "topHqBody", top10);
+      fillTable("botHqHead", "botHqBody", bottom10);
     }
 
     function renderOverview(brand, cols, combined, rows, metric) {
@@ -864,6 +988,7 @@
 
     document.getElementById("exportBtn").addEventListener("click", () => {
       const brand = document.getElementById("brandSelect").value || "Sales";
+      // Exports strictly #outTable (Top 10 / Bottom 10 HQ cards stay web-only)
       const wb = XLSX.utils.table_to_book(document.getElementById("outTable"), { sheet: brand.slice(0, 30) });
       XLSX.writeFile(wb, `${state.mode}_${brand}_${new Date().toISOString().slice(0, 10)}.xlsx`);
     });
