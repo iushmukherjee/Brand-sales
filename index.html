@@ -21,6 +21,9 @@
       --amber: #b45309;
       --amber-soft: #fef3c7;
       --amber-line: #fcd34d;
+      --danger-bg: #fef2f2;
+      --danger-line: #fecaca;
+      --danger-ink: #991b1b;
       --radius: 14px;
       --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
     }
@@ -79,6 +82,18 @@
     }
     .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
 
+    .error-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      color: var(--danger-ink);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
     .chooser {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -115,6 +130,7 @@
       cursor: pointer;
       transition: all 0.15s ease;
       color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
     }
 
     .mode-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); }
@@ -271,9 +287,12 @@
       </div>
       <div class="hero-actions">
         <span class="pill" id="statusBadge">Mode: HQ-Wise</span>
+        <span class="pill" id="buildBadge">Build v2.1</span>
         <button class="btn-ghost" id="resetBtn">Reset</button>
       </div>
     </section>
+
+    <div class="error-banner" id="errorBanner"></div>
 
     <!-- STEP 1: Choose BEFORE uploading -->
     <section class="chooser">
@@ -282,11 +301,11 @@
         <span>Only the matching file uploader appears below.</span>
       </div>
       <div class="mode-grid">
-        <button class="mode-btn active" data-mode="HQ">
+        <button type="button" class="mode-btn active" id="modeHqBtn" data-mode="HQ">
           <strong>HQ-Wise Sales</strong>
           <small>Upload HQ-wise Excel · HQ filter + All SKUs &amp; individual SKUs + Q1–Q4</small>
         </button>
-        <button class="mode-btn" data-mode="BRAND">
+        <button type="button" class="mode-btn" id="modeBrandBtn" data-mode="BRAND">
           <strong>Brand-Wise Sales</strong>
           <small>Upload Brand-wise Excel · All brands &amp; SKUs + Q1–Q4</small>
         </button>
@@ -295,7 +314,7 @@
 
     <!-- STEP 2: Uploader -->
     <section class="upload-grid" id="uploadGrid">
-      <div class="dropzone" id="hqZone" data-for="HQ">
+      <div class="dropzone" id="hqZone">
         <div class="dz-top">
           <span class="dz-title">HQ-Wise Sales Excel</span>
           <span class="dz-tag">Fresh Export</span>
@@ -308,7 +327,7 @@
         <div class="dz-status" id="hqStatus">Waiting for file…</div>
       </div>
 
-      <div class="dropzone" id="brandZone" data-for="BRAND" style="display:none;">
+      <div class="dropzone" id="brandZone" style="display:none;">
         <div class="dz-top">
           <span class="dz-title">Brand-Wise Sales Excel</span>
           <span class="dz-tag">Master / MTD</span>
@@ -347,7 +366,7 @@
         <label for="skuSearch">Search SKU</label>
         <input type="search" id="skuSearch" placeholder="e.g. 12.5, SR 150..." />
       </div>
-      <button class="btn-primary" id="exportBtn">Export .xlsx</button>
+      <button type="button" class="btn-primary" id="exportBtn">Export .xlsx</button>
     </section>
 
     <section class="kpis" id="kpis">
@@ -414,6 +433,21 @@
       negStats: { lines: 0, amt: 0 }
     };
 
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    window.addEventListener("error", (e) => {
+      showError(`Script error: ${e.message || "Unable to run action."}`);
+    });
+
     const showToast = (msg) => {
       const t = document.getElementById("toast");
       t.textContent = msg;
@@ -457,39 +491,384 @@
       return null;
     }
 
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.mode = btn.dataset.mode;
+    function applyMode(nextMode) {
+      const mode = nextMode === "BRAND" ? "BRAND" : "HQ";
+      state.mode = mode;
+      showError("");
 
-        document.querySelectorAll(".dropzone").forEach((dz) => {
-          dz.style.display = dz.dataset.for === state.mode ? "block" : "none";
-        });
+      document.getElementById("modeHqBtn").classList.toggle("active", mode === "HQ");
+      document.getElementById("modeBrandBtn").classList.toggle("active", mode === "BRAND");
 
-        document.getElementById("hqFilterField").style.display = state.mode === "HQ" ? "flex" : "none";
-        document.getElementById("statusBadge").textContent = state.mode === "HQ" ? "Mode: HQ-Wise" : "Mode: Brand-Wise";
+      document.getElementById("hqZone").style.display = mode === "HQ" ? "block" : "none";
+      document.getElementById("brandZone").style.display = mode === "BRAND" ? "block" : "none";
+      document.getElementById("hqFilterField").style.display = mode === "HQ" ? "flex" : "none";
 
-        hideResults();
-        tryAnalyze();
+      document.getElementById("statusBadge").textContent = mode === "BRAND" ? "Mode: Brand-Wise" : "Mode: HQ-Wise";
+      document.getElementById("kpiModeNote").textContent = mode === "BRAND" ? "Brand-Wise upload" : "HQ-Wise upload";
+
+      ["toolbar", "kpis", "overview", "panel"].forEach((id) => {
+        document.getElementById(id).style.display = "none";
       });
-    });
 
-    function hideResults() {
-      ["toolbar", "kpis", "overview", "panel"].forEach(id => document.getElementById(id).style.display = "none");
+      tryAnalyze();
     }
+
+    document.getElementById("modeHqBtn").addEventListener("click", () => applyMode("HQ"));
+    document.getElementById("modeBrandBtn").addEventListener("click", () => applyMode("BRAND"));
 
     function bindFile(inputId, sheetId, zoneId, statusId, kind) {
       const input = document.getElementById(inputId);
       const sheetSel = document.getElementById(sheetId);
       const zone = document.getElementById(zoneId);
+      const statusEl = document.getElementById(statusId);
 
       const loadFile = (file) => {
         if (!file) return;
+        showError("");
+        statusEl.textContent = `Reading ${file.name}…`;
         const reader = new FileReader();
         reader.onload = (e) => {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-          sheetSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
-          sheetSel.style.display = wb.SheetNames.length > 1 ? "inline-block" : "none";
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null });
-          if (kind === "hq") { state.hqWb = wb; state.hqRows = r
+          try {
+            if (typeof XLSX === "undefined") {
+              throw new Error("SheetJS failed to load. Check internet access or reload.");
+            }
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+            sheetSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
+            sheetSel.style.display = wb.SheetNames.length > 1 ? "inline-block" : "none";
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null });
+            if (kind === "hq") { state.hqWb = wb; state.hqRows = rows; }
+            else { state.brandWb = wb; state.brandRows = rows; }
+            zone.classList.add("ready");
+            statusEl.textContent = `${file.name} · ${rows.length.toLocaleString()} rows`;
+            tryAnalyze();
+          } catch (err) {
+            statusEl.textContent = "Failed to read file";
+            showError(err.message || "Could not parse spreadsheet.");
+          }
+        };
+        reader.onerror = () => {
+          statusEl.textContent = "File read error";
+          showError("Browser could not read the selected file.");
+        };
+        reader.readAsArrayBuffer(file);
+      };
+
+      input.addEventListener("change", (e) => loadFile(e.target.files[0]));
+      sheetSel.addEventListener("change", () => {
+        const wb = kind === "hq" ? state.hqWb : state.brandWb;
+        if (!wb) return;
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetSel.value], { header: 1, defval: null });
+        if (kind === "hq") state.hqRows = rows;
+        else state.brandRows = rows;
+        tryAnalyze();
+      });
+
+      ["dragenter", "dragover"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove("dragover"); }));
+      zone.addEventListener("drop", e => {
+        const f = e.dataTransfer.files?.[0];
+        if (f) { input.files = e.dataTransfer.files; loadFile(f); }
+      });
+    }
+
+    function parseBrandFile(rows) {
+      const cols = [];
+      const hdr = rows[0] || [];
+      for (let c = 3; c < hdr.length; c++) {
+        const m = parseMonth(hdr[c]);
+        if (m) cols.push({ qCol: c, aCol: c + 1, meta: m });
+      }
+      const brands = new Map();
+
+      for (let r = 2; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || !row[0]) continue;
+        const c0 = String(row[0]).trim();
+        const c1 = row[1] ? String(row[1]).trim() : "";
+        if (c1) {
+          const b = normBrand(c1);
+          const s = normSku(c0);
+          if (!brands.has(b)) brands.set(b, new Map());
+          const monthsObj = {};
+          cols.forEach(({ qCol, aCol, meta }) => {
+            monthsObj[meta.key] = { qty: +row[qCol] || 0, amt: +row[aCol] || 0 };
+          });
+          brands.get(b).set(s, { label: c0.replace(/\s+/g, " ").trim(), normSku: s, months: monthsObj, hqMap: new Map() });
+        }
+      }
+      return { cols, brands };
+    }
+
+    function parseHqFile(rows) {
+      const cols = [];
+      const hdr = rows[0] || [];
+      for (let c = 3; c < hdr.length; c += 2) {
+        const m = parseMonth(hdr[c]);
+        if (m) cols.push({ qCol: c, aCol: c + 1, meta: m });
+      }
+
+      const brands = new Map();
+      const hqSet = new Set();
+      let negLines = 0, negAmt = 0;
+
+      for (let r = 2; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || !row[0] || !row[1]) continue;
+        const hq = String(row[0]).trim();
+        const rawSku = String(row[1]).trim();
+        if (/^total$/i.test(hq) || /^total$/i.test(rawSku)) continue;
+
+        const sNorm = normSku(rawSku);
+        const brand = sNorm.split(" ")[0] || sNorm;
+
+        hqSet.add(hq);
+        if (!brands.has(brand)) brands.set(brand, new Map());
+        const skus = brands.get(brand);
+        const label = rawSku.replace(/\s+/g, " ").trim();
+        if (!skus.has(label)) skus.set(label, { label, normSku: sNorm, months: {}, hqMap: new Map() });
+        const item = skus.get(label);
+        if (!item.hqMap.has(hq)) item.hqMap.set(hq, {});
+        const hqM = item.hqMap.get(hq);
+
+        cols.forEach(({ qCol, aCol, meta }) => {
+          const q = +row[qCol] || 0;
+          const a = +row[aCol] || 0;
+          if (a < 0 || q < 0) { negLines++; negAmt += a; }
+          if (!item.months[meta.key]) item.months[meta.key] = { qty: 0, amt: 0 };
+          item.months[meta.key].qty += q;
+          item.months[meta.key].amt += a;
+
+          if (!hqM[meta.key]) hqM[meta.key] = { qty: 0, amt: 0 };
+          hqM[meta.key].qty += q;
+          hqM[meta.key].amt += a;
+        });
+      }
+      return { cols, brands, hqs: [...hqSet].sort(), negLines, negAmt };
+    }
+
+    function tryAnalyze() {
+      const mMap = new Map();
+      state.brands = new Map();
+      state.hqs = [];
+      state.negStats = { lines: 0, amt: 0 };
+
+      if (state.mode === "HQ") {
+        if (!state.hqRows) return;
+        const hq = parseHqFile(state.hqRows);
+        hq.cols.forEach(c => mMap.set(c.meta.key, c.meta));
+        state.brands = hq.brands;
+        state.hqs = hq.hqs;
+        state.negStats = { lines: hq.negLines, amt: hq.negAmt };
+      } else {
+        if (!state.brandRows) return;
+        const br = parseBrandFile(state.brandRows);
+        br.cols.forEach(c => mMap.set(c.meta.key, c.meta));
+        state.brands = br.brands;
+      }
+
+      if (!state.brands.size) {
+        showError("No brand rows or month columns were detected in the uploaded sheet.");
+        return;
+      }
+
+      state.months = [...mMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      hydrateControls();
+      render();
+      showToast(`Ready: ${state.brands.size} brands analyzed.`);
+    }
+
+    function hydrateControls() {
+      const bSel = document.getElementById("brandSelect");
+      const prevB = bSel.value;
+      const list = [...state.brands.keys()].sort();
+      bSel.innerHTML = list.map(b => `<option value="${b}">${b}</option>`).join("");
+      bSel.value = list.includes(prevB) ? prevB : (list.includes("PROLET") ? "PROLET" : list[0] || "");
+
+      const fySel = document.getElementById("fySelect");
+      const prevFy = fySel.value;
+      const fys = [...new Set(state.months.map(m => m.fy))];
+      fySel.innerHTML = `<option value="ALL">All Years</option>` + fys.map(f => `<option value="${f}">${f}</option>`).join("");
+      if (fys.includes(prevFy)) fySel.value = prevFy;
+
+      const hqSel = document.getElementById("hqSelect");
+      const prevHq = hqSel.value;
+      hqSel.innerHTML = `<option value="ALL">All HQs Combined</option>` + state.hqs.map(h => `<option value="${h}">${h}</option>`).join("");
+      if (state.hqs.includes(prevHq)) hqSel.value = prevHq;
+
+      ["toolbar", "kpis", "overview"].forEach(id => document.getElementById(id).style.display = id === "toolbar" ? "flex" : "grid");
+      document.getElementById("panel").style.display = "block";
+    }
+
+    function buildColumns(months) {
+      const cols = [];
+      let buf = [];
+      for (let i = 0; i < months.length; i++) {
+        const m = months[i];
+        cols.push({ kind: "M", meta: m });
+        buf.push(m);
+        const next = months[i + 1];
+        const endQ = m.month === 6 || m.month === 9 || m.month === 12 || m.month === 3;
+        const boundary = !next || next.q !== m.q || next.fy !== m.fy;
+        if (endQ || boundary) {
+          cols.push({ kind: "Q", label: `${m.q} ${m.fy.replace("FY ", "")}`, months: [...buf] });
+          buf = [];
+        }
+      }
+      return cols;
+    }
+
+    const fmt = (n, curr = false) => {
+      const r = Math.round((n + Number.EPSILON) * 100) / 100;
+      return r.toLocaleString("en-IN", curr ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 1 });
+    };
+
+    function render() {
+      if (!state.brands.size) return;
+      const brand = document.getElementById("brandSelect").value;
+      const fy = document.getElementById("fySelect").value;
+      const hq = document.getElementById("hqSelect").value;
+      const metric = document.getElementById("metricSelect").value;
+      const qSearch = document.getElementById("skuSearch").value.trim().toLowerCase();
+
+      const months = fy === "ALL" ? state.months : state.months.filter(m => m.fy === fy);
+      const cols = buildColumns(months);
+      const skuMap = state.brands.get(brand);
+      if (!skuMap) return;
+
+      const items = [...skuMap.values()].sort((a, b) => a.label.localeCompare(b.label));
+      const rows = items.map(item => {
+        const vals = {};
+        let totalAmt = 0, totalQty = 0;
+        months.forEach(m => {
+          let qty = 0, amt = 0;
+          if (state.mode === "HQ" && hq !== "ALL") {
+            const c = item.hqMap.get(hq)?.[m.key];
+            if (c) { qty = c.qty; amt = c.amt; }
+          } else {
+            const c = item.months[m.key];
+            if (c) { qty = c.qty; amt = c.amt; }
+          }
+          vals[m.key] = { qty, amt };
+          totalQty += qty; totalAmt += amt;
+        });
+        return { label: item.label, vals, totalQty, totalAmt };
+      }).filter(r => !qSearch || r.label.toLowerCase().includes(qSearch));
+
+      const combined = {};
+      months.forEach(m => {
+        combined[m.key] = rows.reduce((a, r) => ({ qty: a.qty + r.vals[m.key].qty, amt: a.amt + r.vals[m.key].amt }), { qty: 0, amt: 0 });
+      });
+
+      const span = metric === "BOTH" ? 2 : 1;
+      let h1 = `<tr><th class="sticky" rowspan="${span}">SKU / Pack</th>`;
+      cols.forEach(c => {
+        const cls = c.kind === "Q" ? "q-hdr" : "";
+        h1 += `<th class="${cls}" colspan="${span}">${c.kind === "Q" ? c.label : c.meta.label}</th>`;
+      });
+      h1 += `<th colspan="${span}">Total</th></tr>`;
+      let h2 = "";
+      if (metric === "BOTH") {
+        h2 = `<tr class="sub-hdr">`;
+        cols.forEach(c => {
+          const cls = c.kind === "Q" ? "q-hdr" : "";
+          h2 += `<th class="${cls}">Qty</th><th class="${cls}">Amt (₹)</th>`;
+        });
+        h2 += `<th>Qty</th><th>Amt (₹)</th></tr>`;
+      }
+      document.getElementById("outHead").innerHTML = h1 + h2;
+
+      const makeRow = (label, vals, isCombined) => {
+        let gQ = 0, gA = 0, tds = `<td class="sticky" title="${label}">${label}</td>`;
+        cols.forEach(c => {
+          let q = 0, a = 0;
+          if (c.kind === "M") { q = vals[c.meta.key].qty; a = vals[c.meta.key].amt; gQ += q; gA += a; }
+          else c.months.forEach(m => { q += vals[m.key].qty; a += vals[m.key].amt; });
+          const cls = c.kind === "Q" ? ' class="q-cell"' : "";
+          if (metric === "AMOUNT") tds += `<td${cls}>${fmt(a, true)}</td>`;
+          else if (metric === "QTY") tds += `<td${cls}>${fmt(q, false)}</td>`;
+          else tds += `<td${cls}>${fmt(q, false)}</td><td${cls}>${fmt(a, true)}</td>`;
+        });
+        if (metric === "AMOUNT") tds += `<td><strong>${fmt(gA, true)}</strong></td>`;
+        else if (metric === "QTY") tds += `<td><strong>${fmt(gQ, false)}</strong></td>`;
+        else tds += `<td><strong>${fmt(gQ, false)}</strong></td><td><strong>${fmt(gA, true)}</strong></td>`;
+        return `<tr class="${isCombined ? "combined" : ""}">${tds}</tr>`;
+      };
+
+      document.getElementById("outBody").innerHTML =
+        makeRow(`${brand} — ALL SKUs COMBINED`, combined, true) +
+        rows.map(r => makeRow(r.label, r.vals, false)).join("");
+
+      const tot = months.reduce((acc, m) => ({ qty: acc.qty + combined[m.key].qty, amt: acc.amt + combined[m.key].amt }), { qty: 0, amt: 0 });
+      document.getElementById("kpiBrand").textContent = brand;
+      document.getElementById("kpiModeNote").textContent = state.mode === "HQ" ? "HQ-Wise upload" : "Brand-Wise upload";
+      document.getElementById("kpiSkus").textContent = rows.length;
+      document.getElementById("kpiAmt").textContent = "₹" + fmt(tot.amt, true);
+      document.getElementById("kpiQty").textContent = fmt(tot.qty, false);
+      document.getElementById("periodSummary").textContent = months.length ? `Range: ${months[0].label} → ${months[months.length - 1].label}` : "No data";
+
+      renderOverview(brand, cols, combined, rows, metric);
+    }
+
+    function renderOverview(brand, cols, combined, rows, metric) {
+      const qCols = cols.filter(c => c.kind === "Q");
+      const useQty = metric === "QTY";
+      document.getElementById("chartTitle").textContent = `${brand} — Quarterly ${useQty ? "Units" : "Sales (₹)"}`;
+
+      const qVals = qCols.map(qc => {
+        let sum = 0;
+        qc.months.forEach(m => { sum += useQty ? combined[m.key].qty : combined[m.key].amt; });
+        return { label: qc.label, val: sum };
+      });
+
+      const svg = document.getElementById("qChart");
+      const maxVal = Math.max(...qVals.map(d => Math.abs(d.val)), 1);
+      const barW = Math.max(24, Math.min(72, Math.floor(720 / Math.max(qVals.length, 1)) - 12));
+      const gap = 12;
+      const startX = 24;
+
+      svg.innerHTML = qVals.map((d, i) => {
+        const h = Math.max(4, Math.round((Math.max(d.val, 0) / maxVal) * 125));
+        const x = startX + i * (barW + gap);
+        const y = 152 - h;
+        return `
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="#4f46e5" opacity="0.9"></rect>
+          <text x="${x + barW / 2}" y="172" text-anchor="middle" font-size="11" fill="#475569" font-weight="600">${d.label}</text>
+          <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="700">${fmt(d.val, !useQty)}</text>
+        `;
+      }).join("");
+
+      const topSku = [...rows].sort((a, b) => (useQty ? b.totalQty - a.totalQty : b.totalAmt - a.totalAmt))[0];
+      const lastQ = qVals[qVals.length - 1];
+      const prevQ = qVals[qVals.length - 2];
+      const deltaText = (lastQ && prevQ && prevQ.val !== 0)
+        ? `${(((lastQ.val - prevQ.val) / Math.abs(prevQ.val)) * 100).toFixed(1)}% vs ${prevQ.label}`
+        : "Need ≥2 quarters";
+
+      const negHtml = state.mode === "HQ"
+        ? `<li><span>Credit Notes / Returns</span><strong>${state.negStats.lines} lines (₹${fmt(state.negStats.amt, true)})</strong></li>`
+        : "";
+
+      document.getElementById("insights").innerHTML = `
+        <li><span>Top SKU</span><strong>${topSku ? topSku.label : "—"}</strong></li>
+        <li><span>Latest Quarter</span><strong>${lastQ ? `${lastQ.label} (${deltaText})` : "—"}</strong></li>
+        ${negHtml}
+      `;
+    }
+
+    bindFile("hqInput", "hqSheet", "hqZone", "hqStatus", "hq");
+    bindFile("brandInput", "brandSheet", "brandZone", "brandStatus", "brand");
+
+    ["brandSelect", "fySelect", "hqSelect", "metricSelect", "skuSearch"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "skuSearch" ? "input" : "change", render);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const brand = document.getElementById("brandSelect").value || "Sales";
+      const wb = XLSX.utils.table_to_book(document.getElementById("outTable"), { sheet: brand.slice(0, 30) });
+      XLSX.writeFile(wb, `${state.mode}_${brand}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>
