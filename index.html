@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CNS Sales Pulse — HQ & Brand Quarter Analyzer</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --amber-line: #fcd34d;
+      --radius: 14px;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(79, 70, 229, 0.09), transparent 60%),
+        radial-gradient(800px 380px at 95% 0%, rgba(13, 148, 136, 0.09), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px 18px 56px;
+    }
+
+    .app { max-width: 1520px; margin: 0 auto; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #115e59 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 { font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 800; letter-spacing: -0.02em; }
+    .hero p { color: rgba(255, 255, 255, 0.78); font-size: 0.9rem; margin-top: 6px; max-width: 720px; }
+
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .chooser {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .chooser-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chooser-head h2 { font-size: 0.95rem; font-weight: 800; color: var(--ink); }
+    .chooser-head span { font-size: 0.82rem; color: var(--muted); }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .mode-btn {
+      text-align: left;
+      background: var(--surface-2);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: var(--ink);
+    }
+
+    .mode-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); }
+    .mode-btn.active {
+      border-color: var(--indigo);
+      background: linear-gradient(180deg, #ffffff 0%, var(--indigo-soft) 100%);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .mode-btn strong { display: block; font-size: 0.95rem; margin-bottom: 3px; }
+    .mode-btn small { display: block; font-size: 0.8rem; color: var(--muted); }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .dropzone {
+      background: var(--surface);
+      border: 1.5px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.12);
+      transition: all 0.2s ease;
+    }
+
+    .dropzone.dragover { border-color: var(--indigo); background: var(--indigo-soft); transform: translateY(-2px); }
+    .dropzone.ready { border-style: solid; border-color: var(--teal); background: linear-gradient(180deg, #ffffff 0%, var(--teal-soft) 100%); }
+
+    .dz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .dz-title { font-weight: 700; font-size: 0.98rem; }
+    .dz-tag {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--indigo-soft); color: var(--indigo);
+    }
+    .dropzone.ready .dz-tag { background: #ccfbf1; color: #0f766e; }
+    .dz-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+
+    .file-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="file"] {
+      flex: 1; min-width: 200px; font-size: 0.83rem; padding: 7px 10px;
+      border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer;
+    }
+    .sheet-select {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; font-size: 0.82rem; font-weight: 600; display: none;
+    }
+    .dz-status { margin-top: 10px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .dropzone.ready .dz-status { color: #0f766e; }
+
+    .toolbar {
+      display: none; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow);
+      margin-bottom: 18px; gap: 14px; flex-wrap: wrap; align-items: flex-end;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 165px; flex: 1; }
+    .field label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    select, input[type="search"] {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; color: var(--ink); font-size: 0.9rem; font-weight: 600; outline: none;
+    }
+    select:focus, input[type="search"]:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+
+    .btn-primary {
+      background: var(--indigo); color: #fff; border: none; padding: 11px 18px;
+      border-radius: 10px; font-size: 0.88rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--indigo-dark); }
+
+    .kpis {
+      display: none; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 15px 18px; box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.18); position: relative; overflow: hidden;
+    }
+    .kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--indigo); }
+    .kpi:nth-child(2)::before { background: var(--teal); }
+    .kpi:nth-child(3)::before { background: #d97706; }
+    .kpi:nth-child(4)::before { background: #2563eb; }
+    .kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-value { font-size: 1.35rem; font-weight: 800; margin-top: 5px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+    .overview {
+      display: none; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 18px;
+    }
+    @media (max-width: 960px) { .overview { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow);
+    }
+    .card h3 { font-size: 0.9rem; font-weight: 800; margin-bottom: 10px; color: var(--ink); }
+    .chart-wrap { width: 100%; height: 190px; }
+    .insight-list { list-style: none; display: grid; gap: 10px; font-size: 0.85rem; }
+    .insight-list li {
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+      display: flex; justify-content: space-between; gap: 10px;
+    }
+    .insight-list span { color: var(--muted); }
+    .insight-list strong { color: var(--ink); text-align: right; }
+
+    .panel {
+      display: none; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .table-wrap { overflow: auto; max-height: 70vh; }
+    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 0.84rem; }
+    th, td { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid #f1f5f9; text-align: right; white-space: nowrap; }
+
+    thead th {
+      position: sticky; top: 0; background: #0f172a; color: #f8fafc;
+      font-weight: 700; font-size: 0.78rem; z-index: 20; text-align: center;
+    }
+    thead tr.sub-hdr th { top: 37px; background: #1e293b; font-size: 0.72rem; z-index: 19; }
+
+    th.sticky, td.sticky {
+      position: sticky; left: 0; text-align: left; min-width: 245px; max-width: 310px;
+      overflow: hidden; text-overflow: ellipsis; border-right: 2px solid #cbd5e1;
+    }
+    thead th.sticky { z-index: 30; background: #020617; }
+    tbody td.sticky { background: #fff; font-weight: 600; z-index: 10; }
+
+    th.q-hdr, thead tr.sub-hdr th.q-hdr { background: #b45309 !important; color: #fff !important; }
+    td.q-cell { background: var(--amber-soft); color: var(--amber); font-weight: 700; border-left: 1px solid var(--amber-line); border-right: 1px solid var(--amber-line); }
+
+    tr.combined td { background: var(--indigo-soft) !important; color: #1e1b4b !important; font-weight: 800; border-top: 2px solid #a5b4fc; border-bottom: 2px solid #a5b4fc; }
+    tr.combined td.q-cell { background: #fde68a !important; color: #78350f !important; }
+    tbody tr:not(.combined):hover td { background: #f8fafc; }
+
+    .footer-bar {
+      padding: 12px 18px; background: var(--surface-2); border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--muted);
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); transition: 0.2s ease; pointer-events: none; z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <div>
+        <h1>CNS Sales Pulse</h1>
+        <p>Choose HQ-Wise or Brand-Wise analysis first, upload fresh Excel data, and inspect SKU totals, FY quarters (Q1–Q4), and an on-page overview.</p>
+      </div>
+      <div class="hero-actions">
+        <span class="pill" id="statusBadge">Mode: HQ-Wise</span>
+        <button class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <!-- STEP 1: Choose BEFORE uploading -->
+    <section class="chooser">
+      <div class="chooser-head">
+        <h2>Step 1 — Choose analysis type before uploading</h2>
+        <span>Only the matching file uploader appears below.</span>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="HQ">
+          <strong>HQ-Wise Sales</strong>
+          <small>Upload HQ-wise Excel · HQ filter + All SKUs &amp; individual SKUs + Q1–Q4</small>
+        </button>
+        <button class="mode-btn" data-mode="BRAND">
+          <strong>Brand-Wise Sales</strong>
+          <small>Upload Brand-wise Excel · All brands &amp; SKUs + Q1–Q4</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 2: Uploader -->
+    <section class="upload-grid" id="uploadGrid">
+      <div class="dropzone" id="hqZone" data-for="HQ">
+        <div class="dz-top">
+          <span class="dz-title">HQ-Wise Sales Excel</span>
+          <span class="dz-tag">Fresh Export</span>
+        </div>
+        <div class="dz-sub">Drag &amp; drop or select HQ-wise comparison <code>.xlsx</code></div>
+        <div class="file-row">
+          <input type="file" id="hqInput" accept=".xlsx,.xls,.csv" />
+          <select class="sheet-select" id="hqSheet"></select>
+        </div>
+        <div class="dz-status" id="hqStatus">Waiting for file…</div>
+      </div>
+
+      <div class="dropzone" id="brandZone" data-for="BRAND" style="display:none;">
+        <div class="dz-top">
+          <span class="dz-title">Brand-Wise Sales Excel</span>
+          <span class="dz-tag">Master / MTD</span>
+        </div>
+        <div class="dz-sub">Drag &amp; drop or select Brand-wise sales <code>.xlsx</code></div>
+        <div class="file-row">
+          <input type="file" id="brandInput" accept=".xlsx,.xls,.csv" />
+          <select class="sheet-select" id="brandSheet"></select>
+        </div>
+        <div class="dz-status" id="brandStatus">Waiting for file…</div>
+      </div>
+    </section>
+
+    <section class="toolbar" id="toolbar">
+      <div class="field">
+        <label for="brandSelect">Brand</label>
+        <select id="brandSelect"></select>
+      </div>
+      <div class="field">
+        <label for="fySelect">Financial Year</label>
+        <select id="fySelect"></select>
+      </div>
+      <div class="field" id="hqFilterField">
+        <label for="hqSelect">HQ Filter</label>
+        <select id="hqSelect"></select>
+      </div>
+      <div class="field">
+        <label for="metricSelect">Metric</label>
+        <select id="metricSelect">
+          <option value="AMOUNT">Amount (₹)</option>
+          <option value="QTY">Quantity (Units)</option>
+          <option value="BOTH">Both (Qty &amp; Amt)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="skuSearch">Search SKU</label>
+        <input type="search" id="skuSearch" placeholder="e.g. 12.5, SR 150..." />
+      </div>
+      <button class="btn-primary" id="exportBtn">Export .xlsx</button>
+    </section>
+
+    <section class="kpis" id="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Selected Brand</div>
+        <div class="kpi-value" id="kpiBrand">—</div>
+        <div class="kpi-sub" id="kpiModeNote">HQ-Wise upload</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">SKUs / Packs</div>
+        <div class="kpi-value" id="kpiSkus">0</div>
+        <div class="kpi-sub">Combined row + individual lines</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Sales (View)</div>
+        <div class="kpi-value" id="kpiAmt">₹0</div>
+        <div class="kpi-sub">Visible period total</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Units (View)</div>
+        <div class="kpi-value" id="kpiQty">0</div>
+        <div class="kpi-sub">Visible period total</div>
+      </div>
+    </section>
+
+    <section class="overview" id="overview">
+      <div class="card">
+        <h3 id="chartTitle">Quarterly Trajectory</h3>
+        <svg class="chart-wrap" id="qChart" viewBox="0 0 800 190" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <h3>Quick Overview</h3>
+        <ul class="insight-list" id="insights"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="panel">
+      <div class="table-wrap">
+        <table id="outTable">
+          <thead id="outHead"></thead>
+          <tbody id="outBody"></tbody>
+        </table>
+      </div>
+      <div class="footer-bar">
+        <span><strong>Quarters:</strong> Q1 (Apr–Jun) · Q2 (Jul–Sep) · Q3 (Oct–Dec) · Q4 (Jan–Mar)</span>
+        <span id="periodSummary">No data loaded</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const state = {
+      mode: "HQ",
+      hqWb: null,
+      brandWb: null,
+      hqRows: null,
+      brandRows: null,
+      brands: new Map(),
+      months: [],
+      hqs: [],
+      negStats: { lines: 0, amt: 0 }
+    };
+
+    const showToast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove("show"), 2500);
+    };
+
+    const normBrand = (v) => v ? String(v).replace(/\s+/g, " ").trim().toUpperCase() : "";
+    const normSku = (v) => v ? String(v).trim().replace(/\s*\([^)]*\)\s*$/g, "").replace(/[\*\.]+$/g, "").replace(/\s+/g, " ").toUpperCase() : "";
+
+    function metaMonth(year, month) {
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      const fyStart = month >= 4 ? year : year - 1;
+      const fy = `FY ${fyStart}-${String((fyStart + 1) % 100).padStart(2, "0")}`;
+      const q = month <= 3 ? "Q4" : month <= 6 ? "Q1" : month <= 9 ? "Q2" : "Q3";
+      return { key, label: `${MONTHS[month - 1]} ${year}`, year, month, fy, q };
+    }
+
+    function parseMonth(val) {
+      if (val === null || val === undefined || val === "") return null;
+      if (typeof val === "number" && val > 30000 && val < 60000) {
+        const d = new Date(Math.floor(val - 25569) * 86400 * 1000);
+        return metaMonth(d.getUTCFullYear(), d.getUTCMonth() + 1);
+      }
+      const s = String(val).trim();
+      if (/total/i.test(s)) return null;
+      const iso = s.match(/^(\d{4})-(\d{1,2})/);
+      if (iso) return metaMonth(+iso[1], +iso[2]);
+      const txt = s.match(/^([A-Za-z]{3,9})[\s\-']+?(\d{2,4})$/);
+      if (txt) {
+        const idx = MONTHS.findIndex(m => m.toLowerCase() === txt[1].slice(0, 3).toLowerCase());
+        if (idx !== -1) {
+          let y = +txt[2];
+          if (y < 100) y += 2000;
+          return metaMonth(y, idx + 1);
+        }
+      }
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime()) && dt.getFullYear() > 2000) return metaMonth(dt.getFullYear(), dt.getMonth() + 1);
+      return null;
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+
+        document.querySelectorAll(".dropzone").forEach((dz) => {
+          dz.style.display = dz.dataset.for === state.mode ? "block" : "none";
+        });
+
+        document.getElementById("hqFilterField").style.display = state.mode === "HQ" ? "flex" : "none";
+        document.getElementById("statusBadge").textContent = state.mode === "HQ" ? "Mode: HQ-Wise" : "Mode: Brand-Wise";
+
+        hideResults();
+        tryAnalyze();
+      });
+    });
+
+    function hideResults() {
+      ["toolbar", "kpis", "overview", "panel"].forEach(id => document.getElementById(id).style.display = "none");
+    }
+
+    function bindFile(inputId, sheetId, zoneId, statusId, kind) {
+      const input = document.getElementById(inputId);
+      const sheetSel = document.getElementById(sheetId);
+      const zone = document.getElementById(zoneId);
+
+      const loadFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          sheetSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
+          sheetSel.style.display = wb.SheetNames.length > 1 ? "inline-block" : "none";
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null });
+          if (kind === "hq") { state.hqWb = wb; state.hqRows = r
